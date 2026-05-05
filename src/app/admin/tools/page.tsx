@@ -1,7 +1,5 @@
 import { getToolsAdmin } from '@/lib/dao/tools';
-import { getCategories } from '@/lib/dao/categories';
 import { DataTable } from '@/components/admin/data-table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
@@ -10,10 +8,25 @@ interface Props {
   searchParams: Promise<{ search?: string; page?: string }>;
 }
 
+const sourceBadgeColors: Record<string, string> = {
+  ingested: 'bg-purple-100 text-purple-700',
+  submitted: 'bg-blue-100 text-blue-700',
+  manual: 'bg-gray-100 text-gray-700',
+};
+
 export default async function ToolsAdminPage({ searchParams }: Props) {
   const sp = await searchParams;
   const page = parseInt(sp.page || '1', 10);
   const { tools, total } = await getToolsAdmin(page, 50, sp.search);
+
+  const rows = tools.map((t: any) => ({
+    id: t.id,
+    name: t.name,
+    url: t.url,
+    source: t.source,
+    category: t.category?.name || '-',
+    created_at: new Date(t.created_at).toLocaleDateString(),
+  }));
 
   return (
     <div>
@@ -31,11 +44,12 @@ export default async function ToolsAdminPage({ searchParams }: Props) {
           columns={[
             { key: 'name', header: 'Name' },
             { key: 'url', header: 'URL' },
-            { key: 'source', header: 'Source', render: (t: any) => <Badge>{String(t.source)}</Badge> },
-            { key: 'category', header: 'Category', render: (t: any) => (t as any).category?.name || '-' },
-            { key: 'created_at', header: 'Created', render: (t: any) => new Date(String(t.created_at)).toLocaleDateString() },
+            { key: 'source', header: 'Source', type: 'badge', badgeColors: sourceBadgeColors },
+            { key: 'category', header: 'Category' },
+            { key: 'created_at', header: 'Created' },
           ]}
-          data={tools}
+          data={rows}
+          rowHrefPrefix="/admin/tools"
         />
       </div>
     </div>

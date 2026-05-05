@@ -21,6 +21,17 @@ export async function ingestTools(sourceId: string, tools: IngestedToolInput[]):
   let errors = 0;
 
   for (const tool of tools) {
+    // Validate required fields
+    if (!tool.name || !tool.url) {
+      await admin.from('scrape_logs').insert({
+        source_id: sourceId,
+        tool_name: tool.name || '(missing name)',
+        error_message: `Skipping tool with missing ${!tool.name ? 'name' : 'url'}`,
+      });
+      errors++;
+      continue;
+    }
+
     try {
       const dedupKey = generateDedupKey(tool.name, tool.url);
 
@@ -66,7 +77,6 @@ export async function ingestTools(sourceId: string, tools: IngestedToolInput[]):
     }
   }
 
-  // Update source stats
   const runStatus = errors > inserted ? 'partial' : 'success';
   await admin.from('ingestion_sources').update({
     last_run_at: new Date().toISOString(),
@@ -74,7 +84,11 @@ export async function ingestTools(sourceId: string, tools: IngestedToolInput[]):
   }).eq('id', sourceId);
 
   if (inserted > 0) {
-    await admin.rpc('increment_source_count', { source_id: sourceId, count: inserted });
+    try {
+      await admin.rpc('increment_source_count', { source_id: sourceId, count: inserted });
+    } catch {
+      // RPC may not exist yet; non-critical
+    }
   }
 
   return { inserted, duplicates, errors };

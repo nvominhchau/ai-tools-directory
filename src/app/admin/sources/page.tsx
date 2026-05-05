@@ -1,11 +1,25 @@
 import Link from 'next/link';
 import { getSources } from '@/lib/dao/sources';
 import { DataTable } from '@/components/admin/data-table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+
+const statusBadgeColors: Record<string, string> = {
+  active: 'bg-green-100 text-green-700',
+  paused: 'bg-yellow-100 text-yellow-700',
+  error: 'bg-red-100 text-red-700',
+};
 
 export default async function SourcesAdminPage() {
   const sources = await getSources();
+
+  const rows = sources.map((s) => ({
+    id: s.id,
+    name: s.name,
+    source_type: s.source_type,
+    status: s.status,
+    tools_ingested: String(s.tools_ingested),
+    last_run_at: s.last_run_at ? new Date(s.last_run_at).toLocaleString() : 'Never',
+  }));
 
   return (
     <div>
@@ -17,13 +31,13 @@ export default async function SourcesAdminPage() {
         <DataTable
           columns={[
             { key: 'name', header: 'Name' },
-            { key: 'source_type', header: 'Type', render: (s: any) => <Badge>{String(s.source_type)}</Badge> },
-            { key: 'status', header: 'Status', render: (s: any) => <Badge variant={s.status === 'active' ? 'success' : s.status === 'paused' ? 'warning' : 'danger'}>{String(s.status)}</Badge> },
-            { key: 'tools_ingested', header: 'Tools Ingested' },
-            { key: 'last_run_at', header: 'Last Run', render: (s: any) => s.last_run_at ? new Date(String(s.last_run_at)).toLocaleString() : 'Never' },
+            { key: 'source_type', header: 'Type' },
+            { key: 'status', header: 'Status', type: 'badge', badgeColors: statusBadgeColors },
+            { key: 'tools_ingested', header: 'Ingested' },
+            { key: 'last_run_at', header: 'Last Run' },
           ]}
-          data={sources}
-          getRowHref={(s: any) => `/admin/sources/${s.id}`}
+          data={rows}
+          rowHrefPrefix="/admin/sources"
         />
       </div>
     </div>

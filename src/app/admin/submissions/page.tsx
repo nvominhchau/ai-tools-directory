@@ -1,16 +1,15 @@
 import Link from 'next/link';
 import { getSubmissions } from '@/lib/dao/submissions';
 import { DataTable } from '@/components/admin/data-table';
-import { Badge } from '@/components/ui/badge';
 
 interface Props {
   searchParams: Promise<{ status?: string; page?: string }>;
 }
 
-const statusColor: Record<string, 'warning' | 'success' | 'danger'> = {
-  pending: 'warning',
-  approved: 'success',
-  rejected: 'danger',
+const statusBadgeColors: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-700',
+  approved: 'bg-green-100 text-green-700',
+  rejected: 'bg-red-100 text-red-700',
 };
 
 export default async function SubmissionsPage({ searchParams }: Props) {
@@ -18,6 +17,14 @@ export default async function SubmissionsPage({ searchParams }: Props) {
   const status = params.status || 'pending';
   const page = parseInt(params.page || '1', 10);
   const { submissions, total } = await getSubmissions(status, page);
+
+  const rows = submissions.map((s) => ({
+    id: s.id,
+    name: s.name,
+    url: s.url,
+    status: s.status,
+    created_at: new Date(s.created_at).toLocaleDateString(),
+  }));
 
   return (
     <div>
@@ -44,23 +51,11 @@ export default async function SubmissionsPage({ searchParams }: Props) {
           columns={[
             { key: 'name', header: 'Name' },
             { key: 'url', header: 'URL' },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (sub: any) => (
-                <Badge variant={statusColor[String(sub.status)] || 'default'}>
-                  {String(sub.status)}
-                </Badge>
-              ),
-            },
-            {
-              key: 'created_at',
-              header: 'Submitted',
-              render: (sub: any) => new Date(String(sub.created_at)).toLocaleDateString(),
-            },
+            { key: 'status', header: 'Status', type: 'badge', badgeColors: statusBadgeColors },
+            { key: 'created_at', header: 'Submitted' },
           ]}
-          data={submissions}
-          getRowHref={(sub: any) => `/admin/submissions/${sub.id}`}
+          data={rows}
+          rowHrefPrefix="/admin/submissions"
         />
       </div>
       <p className="text-sm text-gray-500 mt-4">

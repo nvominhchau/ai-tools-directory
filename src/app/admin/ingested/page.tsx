@@ -1,11 +1,16 @@
 import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { DataTable } from '@/components/admin/data-table';
-import { Badge } from '@/components/ui/badge';
+import { IngestedTable } from './ingested-table';
 
 interface Props {
   searchParams: Promise<{ status?: string; page?: string }>;
 }
+
+const statusBadgeColors: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-700',
+  approved: 'bg-green-100 text-green-700',
+  discarded: 'bg-red-100 text-red-700',
+};
 
 export default async function IngestedPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -27,6 +32,14 @@ export default async function IngestedPage({ searchParams }: Props) {
 
   if (error) throw new Error(error.message);
 
+  const rows = (data || []).map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    url: item.url,
+    status: item.status,
+    created_at: new Date(item.created_at).toLocaleDateString(),
+  }));
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -45,28 +58,11 @@ export default async function IngestedPage({ searchParams }: Props) {
           ))}
         </div>
       </div>
-      <div className="bg-white rounded-xl border border-gray-200">
-        <DataTable
-          columns={[
-            { key: 'name', header: 'Name' },
-            { key: 'url', header: 'URL' },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (item: any) => <Badge>{String(item.status)}</Badge>,
-            },
-            {
-              key: 'created_at',
-              header: 'Ingested',
-              render: (item: any) => new Date(String(item.created_at)).toLocaleDateString(),
-            },
-          ]}
-          data={data || []}
-          getRowHref={(item: any) => `/admin/ingested/${item.id}`}
-        />
-      </div>
+
+      <IngestedTable rows={rows} statusBadgeColors={statusBadgeColors} currentStatus={status} />
+
       <p className="text-sm text-gray-500 mt-4">
-        Showing {data?.length || 0} of {count || 0}
+        Showing {rows.length} of {count || 0}
       </p>
     </div>
   );

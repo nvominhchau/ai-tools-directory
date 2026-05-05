@@ -39,7 +39,8 @@ export function ToolForm({ categories, userStatus, mode = 'submit' }: ToolFormPr
 
     const formData = new FormData(e.currentTarget);
 
-    const res = await fetch('/api/submit', {
+    const apiUrl = mode === 'admin_create' ? '/api/admin/tools' : '/api/submit';
+    const res = await fetch(apiUrl, {
       method: 'POST',
       body: formData,
     });
@@ -49,7 +50,7 @@ export function ToolForm({ categories, userStatus, mode = 'submit' }: ToolFormPr
     if (!res.ok) {
       setError(json.error || 'Failed to submit');
     } else {
-      setSuccess('Tool submitted successfully! It will be reviewed by our team.');
+      setSuccess(mode === 'admin_create' ? 'Tool created successfully!' : 'Tool submitted successfully! It will be reviewed by our team.');
       e.currentTarget.reset();
     }
 

@@ -27,12 +27,13 @@ export async function getSourceById(id: string): Promise<IngestionSource | null>
 export async function createSource(
   name: string,
   sourceType: string,
-  config: Record<string, unknown> = {}
+  config: Record<string, unknown> = {},
+  schedule: string = 'manual'
 ): Promise<IngestionSource> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from('ingestion_sources')
-    .insert({ name, source_type: sourceType, config })
+    .insert({ name, source_type: sourceType, config, schedule })
     .select('*')
     .single();
 

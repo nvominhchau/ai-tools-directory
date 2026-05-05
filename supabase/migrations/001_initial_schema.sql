@@ -46,14 +46,24 @@ CREATE TABLE tools (
   updated_at timestamptz DEFAULT now()
 );
 
--- Full-text search vector (auto-generated)
-ALTER TABLE tools ADD COLUMN search_vector tsvector
-  GENERATED ALWAYS AS (
-    setweight(to_tsvector('english', coalesce(name, '')), 'A') ||
-    setweight(to_tsvector('english', coalesce(description, '')), 'B') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(tags, ' '), '')), 'C') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(use_cases, ' '), '')), 'C')
-  ) STORED;
+-- Full-text search vector (trigger-maintained)
+ALTER TABLE tools ADD COLUMN search_vector tsvector;
+
+CREATE OR REPLACE FUNCTION tools_search_vector_update()
+RETURNS trigger AS $$
+BEGIN
+  NEW.search_vector :=
+    setweight(to_tsvector('english', coalesce(NEW.name, '')), 'A') ||
+    setweight(to_tsvector('english', coalesce(NEW.description, '')), 'B') ||
+    setweight(to_tsvector('english', coalesce(array_to_string(NEW.tags, ' '), '')), 'C') ||
+    setweight(to_tsvector('english', coalesce(array_to_string(NEW.use_cases, ' '), '')), 'C');
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER tools_search_vector_trigger
+  BEFORE INSERT OR UPDATE ON tools
+  FOR EACH ROW EXECUTE FUNCTION tools_search_vector_update();
 
 CREATE INDEX tools_search_idx ON tools USING GIN (search_vector);
 CREATE INDEX tools_category_idx ON tools (category_id);
